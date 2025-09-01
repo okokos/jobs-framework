@@ -1,0 +1,405 @@
+openapi: 3.0.0
+info:
+  title: Jobsservice
+  description: Service t.b.v. het beheer van jobs.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Spring Boot Server voor lokaal testen.
+
+paths:
+  /v1/auth:
+    post:
+      summary: Authenticeren bij de Jobsservice
+      description: >-
+        Na een succesvolle authenticatie wordt er een bearer token teruggegeven in de `Authorization` header.
+        Deze token kan vervolgens worden gebruikt met de prefix `Bearer ` in de `Authorization` header.
+      operationId: authenticate
+      tags:
+        - authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Authentication"
+      responses:
+        200:
+          description: OK
+          headers:
+            Authorization:
+              schema:
+                type: string
+              description: Authorization token.
+  /v1/job-executions:
+    get:
+      summary: Haalt een lijst van job executions op.
+      operationId: getJobExecutions
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: query
+          name: pageNumber
+          description: Paginanummer, beginnend bij 0.
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - in: query
+          name: pageSize
+          description: Aantal job executions per pagina.
+          schema:
+            type: integer
+            default: 5
+            minimum: 1
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobExecutionSearchCriteria"
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobExecutionPage"
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/create:
+    post:
+      summary: Maak een nieuwe job execution aan voor een job met een gegeven naam.
+      operationId: create
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobExecutionCreateRequest"
+      responses:
+        201:
+          description: Het aanmaken van de job execution is gelukt.
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int64
+                description: ID van de job execution.
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/message:
+    post:
+      summary: Voeg een message toe aan een bestaande job execution.
+      operationId: message
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobExecutionMessageRequest"
+      responses:
+        204:
+          description: De message is succesvol toegevoegd.
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/finish:
+    post:
+      summary: Markeer een job execution als gereed met een succesvolle of onsuccesvolle status.
+      operationId: finish
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobExecutionFinishRequest"
+      responses:
+        204:
+          description: De job execution is succesvol gemarkeerd als gereed.
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/{id}:
+    get:
+      summary: Haalt een specifieke job execution op.
+      operationId: getJobExecution
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: id
+          description: ID van de job execution.
+          schema:
+            type: integer
+            format: int64
+          required: true
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobExecution"
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/{id}/job-name:
+    get:
+      summary: Haalt de job-naam op behorende bij een specifieke job execution.
+      operationId: getJobName
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      parameters:
+        - in: path
+          name: id
+          description: ID van de job execution.
+          schema:
+            type: integer
+            format: int64
+          required: true
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+                description: Naam van de job.
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+  /v1/job-executions/job-names:
+    get:
+      summary: Haalt een lijst van job-namen op waarvan job executions bestaan.
+      operationId: getJobNames
+      tags:
+        - job-executions
+      security:
+        - BearerAuth: [ ]
+      responses:
+        200:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                description: Lijst van job-namen.
+        401:
+          $ref: "#/components/responses/401Unauthorized"
+        403:
+          $ref: "#/components/responses/403Forbidden"
+
+components:
+  schemas:
+    Authentication:
+      description: Object gebruikt voor het authenticeren van een gebruiker.
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          description: Gebruikersnaam.
+        password:
+          type: string
+          description: Wachtwoord.
+    JobExecutionSearchCriteria:
+      type: object
+      description: Zoekcriteria voor job executions.
+      properties:
+        jobName:
+          type: string
+          description: Naam van de job waarvoor job executions gezocht moeten worden.
+          example: MijnCacheJob
+        createdAt:
+          $ref: "#/components/schemas/DateTimeRange"
+        finished:
+          type: boolean
+          description: Geeft aan of de job execution gereed is.
+        success:
+          type: boolean
+          description: Geeft aan of de job execution succesvol is.
+        sortDirection:
+          type: string
+          description: Sort direction.
+        sortAttribute:
+          type: string
+          description: The attribute to sort by.
+    DateTimeRange:
+      type: object
+      description: Een bereik van datum en tijd.
+      required:
+        - start
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Begintijd van het bereik.
+          example: 2023-07-15T16:35:06
+        end:
+          type: string
+          format: date-time
+          description: Eindtijd van het bereik.
+          example: 2023-07-21T16:35:06
+    JobExecutionPage:
+      type: object
+      description: Deze pagina toont job executions.
+      properties:
+        jobExecutions:
+          type: array
+          description: De gevonden job executions voor deze pagina.
+          items:
+            $ref: "#/components/schemas/JobExecution"
+        number:
+          type: integer
+          description: Het nummer van de huidige pagina. De nummering begint bij 0.
+          example: 2
+          minimum: 0
+        numberOfElements:
+          type: integer
+          description: Aantal job executions die de huidige pagina bevat.
+          example: 5
+          minimum: 0
+        first:
+          type: boolean
+          description: Of de huidige pagina de eerste is.
+          example: false
+        last:
+          type: boolean
+          description: Of de huidige pagina de laatste is.
+          example: false
+        totalPages:
+          type: integer
+          description: Hoeveel pagina's er in totaal zijn.
+          example: 7
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          description: Totaal aantal job executions.
+          example: 32
+          minimum: 0
+    JobExecution:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID van de job execution.
+          example: 12
+        jobName:
+          type: string
+          description: Naam van de job behorende bij deze execution.
+          example: MijnCacheJob
+        createdAt:
+          type: string
+          format: date-time
+          description: Tijdstip waarop de job execution is aangemaakt.
+          example: 2023-07-15T16:35:06
+        finishedAt:
+          type: string
+          format: date-time
+          description: Tijdstip waarop de job execution gereed was.
+          example: 2023-07-15T17:35:06
+        duration:
+          type: integer
+          format: int64
+          description: Duur van de job execution in milliseconden.
+          example: 904784
+        success:
+          type: boolean
+          description: Geeft aan of de job execution succesvol is uitgevoerd.
+          example: true
+        messages:
+          type: array
+          description: Log messages bij deze job execution.
+          items:
+            $ref: "#/components/schemas/JobExecutionMessage"
+    JobExecutionMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ID van de job execution message.
+          example: 123
+        jobExecutionId:
+          type: integer
+          format: int64
+          description: ID van de job execution.
+          example: 123
+        createdAt:
+          type: string
+          format: date-time
+          description: Tijdstip waarop de message is aangemaakt.
+          example: 2023-07-15T16:35:06
+        message:
+          type: string
+          description: Het bericht zelf.
+          example: "Job is gestart."
+    JobExecutionCreateRequest:
+      type: object
+      required:
+        - jobName
+      properties:
+        jobName:
+          type: string
+    JobExecutionMessageRequest:
+      type: object
+      required:
+        - message
+        - jobExecutionId
+      properties:
+        jobExecutionId:
+          type: integer
+          format: int64
+        message:
+          type: string
+    JobExecutionFinishRequest:
+      type: object
+      required:
+        - success
+        - jobExecutionId
+      properties:
+        jobExecutionId:
+          type: integer
+          format: int64
+        success:
+          type: boolean
+  responses:
+    401Unauthorized:
+      description: Authorization token ontbreekt of is niet valide.
+    403Forbidden:
+      description: De gebruiker heeft onvoldoende rechten om deze operatie uit te voeren.

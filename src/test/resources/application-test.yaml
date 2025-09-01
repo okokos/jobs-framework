@@ -1,0 +1,11 @@
+jobs:
+  service:
+    enabled: true
+    url: http://localhost:${wiremock.server.port:9091}/jobs-service
+    username: test-application
+    password: testpw
+
+logging:
+  level:
+    root: INFO
+    nl.ivho.library.jobs: DEBUG

@@ -1,0 +1,7 @@
+variables:
+  SONAR_PROJECT_KEY: ivho_jobs-framework_AZG3FXBbzeccQ7Yvth_r
+include:
+  - project: ivho/gitlab-ci-library
+    ref: main
+    file:
+      - gitlab/gitlab-quattro-templates-java21-library.yml

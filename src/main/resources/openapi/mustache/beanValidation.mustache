@@ -1,0 +1,6 @@
+{{#required}}
+  @NotNull {{^isEnum}}{{#isString}}@NotBlank{{/isString}}{{/isEnum}}
+{{/required}}{{#isContainer}}{{^isPrimitiveType}}{{^isEnum}}
+  @Valid{{/isEnum}}{{/isPrimitiveType}}{{/isContainer}}{{#isNotContainer}}{{^isPrimitiveType}}
+  @Valid{{/isPrimitiveType}}{{/isNotContainer}}
+{{>beanValidationCore}}
